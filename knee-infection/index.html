@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>膝關節置換術後感染漏斗圖</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical and calm, like a well-made public health brief; no alarmism
+   IDEA: a lab report — each number read against a reference range that depends on sample size
+   PICTURE: two Taiwan maps side by side (raw % vs. after accounting for case volume) and a funnel plot
+   COLOUR and TYPE: deep report blue ground, white paper, red "H" flag for above-limit, blue "L" for below; Noto Sans TC
+   LAYOUT: finding + key figures on blue band, maps pair, funnel with table, trend, methods footer */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1620);--paper:light-dark(#f4f6f8,#132130);--ink:light-dark(#14212b,#e6edf2);--mute:light-dark(#5b6b77,#9aabb8);
+--line:light-dark(#d8dfe5,#26384a);--band:#0f3b5f;--bandink:#ffffff;--hi:#d93a2b;--hi2:#f08a6c;--lo:#2f7fc1;--lo2:#8cc0e8;--within:light-dark(#c5ced6,#3b4d5e);--nodata:light-dark(#eef1f4,#1a2938)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:var(--bandink)}
+h1{font-size:clamp(28px,4.2vw,46px);line-height:1.12;margin:0 0 14px;font-weight:900;text-wrap:balance;max-width:24em}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.2;margin:0 0 8px;font-weight:700;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+.lede{font-size:17px;max-width:46em;opacity:.92;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:26px;background:rgba(255,255,255,.22);border-radius:10px;overflow:hidden}
+.kpi{background:var(--band);padding:14px 16px}
+.kpi b{display:block;font-size:clamp(24px,3vw,34px);line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:14px;opacity:.85}
+.controls{display:flex;flex-wrap:wrap;gap:12px 20px;margin-top:22px;align-items:center}
+.seg{display:inline-flex;border:1px solid rgba(255,255,255,.5);border-radius:999px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:10px 16px;min-height:44px;box-sizing:border-box;display:flex;align-items:center;font-size:15px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--band);font-weight:700}
+.seg button:focus-visible,select:focus-visible,.btn:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+label.sel{display:flex;gap:8px;align-items:center;font-size:15px}
+select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.sub{color:var(--mute);font-size:15px;margin:0 0 18px;max-width:52em}
+.maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.card{background:var(--paper);border-radius:12px;padding:16px}
+.fig{position:relative;min-height:420px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.county{stroke:var(--bg);stroke-width:.8;cursor:pointer}
+.county.sel{stroke:var(--ink);stroke-width:2.2}
+.county:focus{outline:none;stroke:var(--ink);stroke-width:2}
+.note{font-size:14px;color:var(--mute)}
+.callout{border-left:4px solid var(--hi);padding:10px 14px;background:var(--paper);border-radius:0 8px 8px 0;margin:16px 0 0;max-width:60em}
+.funnelgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+#funnel{min-height:460px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.45;padding:8px 10px;border-radius:8px;max-width:260px;opacity:0;transition:opacity .12s;z-index:5}
+.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:700;color:var(--mute);font-size:13px}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.flag{display:inline-block;min-width:22px;text-align:center;font-weight:700;border-radius:4px;padding:0 4px;color:#fff;font-size:12px}
+.tablebox{max-height:520px;overflow:auto}
+.methods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.methods p{margin:0 0 10px}
+footer{color:var(--mute);font-size:14px}
+a{color:inherit}
+@media(max-width:860px){.maps,.funnelgrid,.methods{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.fig{min-height:360px}#funnel{min-height:380px}table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1 id="headline">看起來感染率偏高的醫院，多數只是手術量太少</h1>
+  <p class="lede">人工膝關節置換術後 90 天內的感染很罕見，一家一年只開幾十台的醫院，多 1 例感染，百分比就會大跳。這個頁面用健保署公開的逐院資料，比較「只看百分比」和「把案件量考慮進去」兩種看法，會得到多不一樣的結論。</p>
+  <div class="kpis" id="kpis"></div>
+  <div class="controls">
+    <div class="seg" role="group" aria-label="指標">
+      <button id="b-deep" aria-pressed="true">深部感染（置換物感染）</button>
+      <button id="b-sup" aria-pressed="false">表層傷口感染</button>
+    </div>
+    <label class="sel" for="period">期間
+      <select id="period"></select>
+    </label>
+  </div>
+</div></header>
+
+<section class="band"><div class="wrap">
+  <h2>同一份資料，兩張很不一樣的地圖</h2>
+  <p class="sub">左圖依各縣市醫院的合計感染率上色，是一般人看排名的直覺做法；右圖只標出在統計上確實超出全國水準的縣市，其餘都是「在隨機波動範圍內」。點縣市可以看該縣市的醫院。</p>
+  <div class="maps">
+    <div class="card"><h3>只看百分比</h3><div class="fig" id="map-raw"></div><div class="legend" id="leg-raw"></div></div>
+    <div class="card"><h3>考慮案件量之後</h3><div class="fig" id="map-adj"></div><div class="legend" id="leg-adj"></div></div>
+  </div>
+  <p class="callout" id="mapnote"></p>
+</div></section>
+
+<section class="band" style="background:var(--paper)"><div class="wrap">
+  <h2>漏斗圖：每一點是一家醫院</h2>
+  <p class="sub">橫軸是置換案件數（對數刻度），縱軸是感染率。兩條上方曲線是管制界限：案件越少，界限越寬，因為小醫院的百分比本來就容易劇烈跳動。落在線上或線上方，才代表「偏高不太可能只是運氣不好」。曲線呈鋸齒狀，是因為感染案件只能是整數。</p>
+  <div class="funnelgrid">
+    <div class="card" style="background:var(--bg)"><div class="fig" id="funnel"></div>
+      <div class="legend"><span><i style="background:var(--hi)"></i>高於 99.9% 界限</span><span><i style="background:var(--hi2)"></i>高於 97.5% 界限</span><span><i style="background:var(--within)"></i>範圍內</span><span><i style="background:var(--lo)"></i>低於下限</span><span>▲ 超出圖框的高值</span></div>
+    </div>
+    <div>
+      <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px">
+        <h3 id="tabletitle" style="margin:0">全部醫院</h3>
+        <button class="btn" id="reset" hidden>顯示全部縣市</button>
+      </div>
+      <label class="sel" for="sort" style="margin-bottom:8px">排序
+        <select id="sort"><option value="cls">依判定結果</option><option value="rate">依感染率（高→低）</option><option value="n">依案件數（多→少）</option></select>
+      </label>
+      <div class="tablebox"><table><thead><tr><th>醫院</th><th class="n">感染/案件</th><th class="n">感染率</th><th>判定</th></tr></thead><tbody id="tbody"></tbody></table></div>
+      <p class="note" id="tablenote"></p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>全國趨勢：兩項指標都在 0.5% 以下</h2>
+  <p class="sub">全國合計的感染率（所有申報醫院加總）。2014 年起納入的醫院數由約 110 家增至約 180 家，案件數倍增，因此只畫 2014 年以後。</p>
+  <div class="card"><div class="fig" id="trend" style="min-height:300px"></div>
+  <div class="legend"><span><i style="background:var(--band)"></i>深部感染</span><span><i style="background:var(--hi2)"></i>表層傷口感染</span></div></div>
+</div></section>
+
+<section class="band" style="background:var(--paper)"><div class="wrap">
+  <h2>方法與限制</h2>
+  <div class="methods">
+    <div><h3>資料</h3><p>健保署開放資料「人工膝關節置換手術後九十日以內傷口感染率」與「置換物深部感染率」，逐院、全年度，2019–2025 年。每家醫院有感染案件數（分子）與置換案件數（分母）。</p><p>縣市別是醫院所在地，不是病人戶籍地；跨縣市就醫很常見。</p></div>
+    <div><h3>統計</h3><p>以所選期間的全國合計率為基準，假設每家醫院的感染數服從二項分布，計算單尾精確檢定：觀察到這麼多（或更少）感染的機率小於 2.5% 標為超出 97.5% 界限，小於 0.1% 標為超出 99.9% 界限。</p><p>同時檢定約 220 家醫院，即使大家品質一樣，也預期約 5 家會「偶然」超出 97.5% 界限。</p></div>
+    <div><h3>限制</h3><p>指標來自申報資料，健保署提醒不應直接認定為品質。這裡沒有校正病人年齡、重大傷病等風險，也無法排除申報或診斷編碼差異。</p><p>本頁為課程期中雛形，結果不應作為選擇醫院的唯一依據。</p></div>
+  </div>
+  <footer><p id="src"></p><p>製作：公衛四 姚宥均｜健康資訊管理期中專案（2026）。資料處理與網頁以生成式 AI 協作（vibe coding）完成並經人工檢核。地圖底圖：taiwan-atlas（內政部國土測繪中心圖資）。</p></footer>
+</div></section>
+
+<div class="tip" id="tip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const CN={'63000':'臺北市','64000':'高雄市','65000':'新北市','66000':'臺中市','67000':'臺南市','68000':'桃園市','10002':'宜蘭縣','10004':'新竹縣','10005':'苗栗縣','10007':'彰化縣','10008':'南投縣','10009':'雲林縣','10010':'嘉義縣','10013':'屏東縣','10014':'臺東縣','10015':'花蓮縣','10016':'澎湖縣','10017':'基隆市','10018':'新竹市','10020':'嘉義市','09020':'金門縣','09007':'連江縣'};
+const LV={1:'醫學中心',2:'區域醫院',3:'地區醫院'};
+const CLS={above998:{t:'高於 99.9% 界限',s:'H+',c:'var(--hi)',o:0},above95:{t:'高於 97.5% 界限',s:'H',c:'var(--hi2)',o:1},below998:{t:'低於 99.9% 下限',s:'L+',c:'var(--lo)',o:3},below95:{t:'低於 97.5% 下限',s:'L',c:'var(--lo2)',o:2},within:{t:'範圍內',s:'',c:'var(--within)',o:4}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=(v,d=2)=>(v*100).toFixed(d)+'%';
+const st={ind:'deep',period:'2023-2025',county:null,sort:'cls'};
+let DATA,TOPO;
+
+// exact binomial helpers
+function pmfs(n,p,kmax){const a=[];let v=Math.exp(n*Math.log1p(-p));a.push(v);const q=p/(1-p);for(let k=0;k<kmax;k++){v=v*(n-k)/(k+1)*q;a.push(v)}return a}
+function thresholds(n,p){ // rUp(a): min r with P(X>=r)<a ; rLo(a): max r with P(X<=r)<a (or -1)
+  const km=Math.min(n,Math.ceil(n*p+12*Math.sqrt(n*p+1)+12)),f=pmfs(n,p,km);
+  const out={};let cdf=0,up95=null,up998=null,lo95=-1,lo998=-1;
+  for(let r=0;r<=km+1;r++){const sf=1-cdf; if(up95===null&&sf<0.025)up95=r; if(up998===null&&sf<0.001)up998=r; if(r<=km){cdf+=f[r]; if(cdf<0.025)lo95=r; if(cdf<0.001)lo998=r;}}
+  out.up95=up95??n+1;out.up998=up998??n+1;out.lo95=lo95;out.lo998=lo998;return out}
+function classify(x,n,p){const t=thresholds(n,p);if(x>=t.up998)return'above998';if(x>=t.up95)return'above95';if(x<=t.lo998)return'below998';if(x<=t.lo95)return'below95';return'within'}
+
+function years(){return st.period==='2023-2025'?[2023,2024,2025]:[+st.period]}
+function compute(){
+  const ys=years(),k=st.ind==='deep'?3:2,H=new Map();
+  for(const r of DATA.rows){if(!ys.includes(r[0])||r[k]===null)continue;
+    let h=H.get(r[1]);if(!h){const m=DATA.hosp[r[1]];h={idx:r[1],name:m[2],lv:m[3],cc:m[4]==='10021'?'67000':m[4],x:0,n:0,age:0,maj:0};H.set(r[1],h)}
+    h.x+=r[k];h.n+=r[4];h.age+=r[5]*r[4];h.maj+=r[6]*r[4]}
+  const hs=[...H.values()].filter(h=>h.n>0);let X=0,N=0;for(const h of hs){X+=h.x;N+=h.n;h.age/=h.n;h.maj/=h.n;h.rate=h.x/h.n}
+  const p=X/N;for(const h of hs)h.cls=classify(h.x,h.n,p);
+  const C=new Map();for(const h of hs){let c=C.get(h.cc);if(!c){c={cc:h.cc,name:CN[h.cc],x:0,n:0,k:0};C.set(h.cc,c)}c.x+=h.x;c.n+=h.n;c.k++}
+  for(const c of C.values()){c.rate=c.x/c.n;c.cls=classify(c.x,c.n,p)}
+  return{hs,C,p,X,N}
+}
+
+const tip=document.getElementById('tip');
+function showTip(e,html){tip.innerHTML=html;tip.style.opacity=1;const pad=14;let x=e.pageX+pad,y=e.pageY+pad;const w=tip.offsetWidth;if(x+w>window.scrollX+innerWidth-8)x=e.pageX-w-pad;tip.style.left=x+'px';tip.style.top=y+'px'}
+function hideTip(){tip.style.opacity=0}
+
+function drawMap(el,R,mode){
+  const W=el.clientWidth,Hh=el.clientHeight;if(!W)return;
+  const geo=topojson.feature(TOPO,TOPO.objects.counties),proj=d3.geoIdentity().fitExtent([[6,6],[W-6,Hh-6]],geo),path=d3.geoPath(proj);
+  const maxR=d3.max([...R.C.values()],c=>c.rate)||0.01;
+  const seq=d3.scaleSequential([0,maxR],t=>d3.interpolateOrRd(0.08+t*0.85));
+  const fill=c=>!c?'var(--nodata)':mode==='raw'?seq(c.rate):CLS[c.cls].c;
+  el.innerHTML='';const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${Hh}`).attr('role','img').attr('aria-label',mode==='raw'?'各縣市原始感染率地圖':'考慮案件量後的縣市判定地圖');
+  svg.append('path').attr('d',path(topojson.mesh(TOPO,TOPO.objects.compBorders||TOPO.objects.nation))).attr('fill','none').attr('stroke','var(--line)').attr('stroke-width',1);
+  svg.selectAll('path.county').data(geo.features).join('path').attr('class',f=>'county'+(st.county===f.properties.COUNTYCODE?' sel':'')).attr('d',path)
+    .attr('fill',f=>fill(R.C.get(f.properties.COUNTYCODE))).attr('tabindex',0)
+    .attr('aria-label',f=>{const c=R.C.get(f.properties.COUNTYCODE);return CN[f.properties.COUNTYCODE]+(c?`，感染率 ${pct(c.rate)}，${CLS[c.cls].t}`:'，無資料')})
+    .on('mousemove',(e,f)=>{const c=R.C.get(f.properties.COUNTYCODE);showTip(e,`<b>${esc(CN[f.properties.COUNTYCODE])}</b><br>`+(c?`${c.k} 家醫院｜感染 ${c.x} / ${c.n.toLocaleString()} 例<br>感染率 ${pct(c.rate)}<br>${CLS[c.cls].t}`:'此期間無申報資料'))})
+    .on('mouseleave',hideTip)
+    .on('click',(e,f)=>selectCounty(f.properties.COUNTYCODE))
+    .on('keydown',(e,f)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selectCounty(f.properties.COUNTYCODE)}});
+  if(mode==='raw'){const L=document.getElementById('leg-raw');const stops=[0,.25,.5,.75,1].map(t=>t*maxR);L.innerHTML=stops.map(v=>`<span><i style="background:${seq(v)}"></i>${pct(v,2)}</span>`).join('')+'<span><i style="background:var(--nodata);border:1px solid var(--line)"></i>無資料</span>'}
+  else document.getElementById('leg-adj').innerHTML=['above998','above95','within','below95','below998'].map(k=>`<span><i style="background:${CLS[k].c}"></i>${CLS[k].t}</span>`).join('');
+}
+
+function drawFunnel(R){
+  const el=document.getElementById('funnel'),W=el.clientWidth,Hh=el.clientHeight;if(!W)return;
+  const small=W<520,m={t:14,r:14,b:42,l:small?44:54},iw=W-m.l-m.r,ih=Hh-m.t-m.b;
+  const maxN=d3.max(R.hs,h=>h.n),ymax=st.ind==='deep'?0.03:0.06;
+  const x=d3.scaleLog([1,maxN*1.15],[0,iw]).clamp(true),y=d3.scaleLinear([0,ymax],[ih,0]);
+  const up95=[],up998=[],lo95=[],lo998=[];
+  const step=n=>n<300?1:n<2000?3:8;
+  for(let n=1;n<=maxN*1.15;n+=step(n)){const t=thresholds(n,R.p);up95.push([n,Math.min(t.up95/n,ymax)]);up998.push([n,Math.min(t.up998/n,ymax)]);if(t.lo95>=0)lo95.push([n,(t.lo95+1)/n]);if(t.lo998>=0)lo998.push([n,(t.lo998+1)/n])}
+  const ln=d3.line(d=>x(d[0]),d=>y(d[1])).curve(d3.curveStepAfter);
+  el.innerHTML='';const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${Hh}`).attr('role','img').attr('aria-label','醫院感染率漏斗圖');
+  const g=svg.append('g').attr('transform',`translate(${m.l},${m.t})`);
+  const yt=y.ticks(small?4:6);
+  g.append('g').selectAll('line').data(yt).join('line').attr('x1',0).attr('x2',iw).attr('y1',y).attr('y2',y).attr('stroke','var(--line)');
+  g.append('g').selectAll('text').data(yt).join('text').attr('x',-8).attr('y',d=>y(d)+4).attr('text-anchor','end').attr('font-size',12).attr('fill','var(--mute)').text(d=>(d*100).toFixed(1)+'%');
+  const xt=[1,10,100,1000].filter(v=>v<=maxN*1.15);
+  g.append('g').selectAll('text').data(xt).join('text').attr('x',x).attr('y',ih+18).attr('text-anchor','middle').attr('font-size',12).attr('fill','var(--mute)').text(d=>d.toLocaleString());
+  g.append('text').attr('x',iw).attr('y',ih+36).attr('text-anchor','end').attr('font-size',12).attr('fill','var(--mute)').text('置換案件數（對數刻度）');
+  g.append('line').attr('x1',0).attr('x2',iw).attr('y1',y(R.p)).attr('y2',y(R.p)).attr('stroke','var(--ink)').attr('stroke-dasharray','4 4');
+  g.append('text').attr('x',iw).attr('y',y(R.p)-6).attr('text-anchor','end').attr('font-size',12).attr('fill','var(--ink)').text('全國 '+pct(R.p));
+  const L=[[up998,'var(--hi)',2],[up95,'var(--hi2)',1.6],[lo95,'var(--lo2)',1.4],[lo998,'var(--lo)',1.8]];
+  for(const [d,c,w] of L)if(d.length)g.append('path').attr('d',ln(d)).attr('fill','none').attr('stroke',c).attr('stroke-width',w);
+  const pts=[...R.hs].sort((a,b)=>CLS[b.cls].o-CLS[a.cls].o);
+  const jit=h=>h.x===0?((h.idx*37)%9-4)*0.7:0;
+  const sel=st.county;
+  const gp=g.append('g');
+  gp.selectAll('path').data(pts).join('path')
+    .attr('d',h=>h.rate>ymax?'M0,-6L5,3L-5,3Z':d3.symbol(d3.symbolCircle,h.lv===1?70:h.lv===2?45:28)())
+    .attr('transform',h=>`translate(${x(h.n)},${h.rate>ymax?6:y(h.rate)+jit(h)})`)
+    .attr('fill',h=>CLS[h.cls].c).attr('stroke','var(--bg)').attr('stroke-width',.8)
+    .attr('opacity',h=>!sel||h.cc===sel?0.95:0.12)
+    .on('mousemove',(e,h)=>showTip(e,`<b>${esc(h.name)}</b><br>${esc(CN[h.cc])}・${LV[h.lv]}<br>感染 ${h.x} / ${h.n.toLocaleString()} 例（${pct(h.rate)}）<br>${CLS[h.cls].t}<br><span style="opacity:.75">病人平均 ${h.age.toFixed(1)} 歲・重大傷病 ${h.maj.toFixed(1)}%</span>`))
+    .on('mouseleave',hideTip);
+}
+
+function drawTrend(){
+  const el=document.getElementById('trend'),W=el.clientWidth,Hh=el.clientHeight;if(!W)return;
+  const nat=DATA.national.filter(r=>r[0]>=2014),m={t:16,r:20,b:30,l:48},iw=W-m.l-m.r,ih=Hh-m.t-m.b;
+  const S=[['deep','var(--band)',r=>r[3]/r[2]],['sup','var(--hi2)',r=>r[6]/r[5]]];
+  const x=d3.scaleLinear([2014,2025],[0,iw]),y=d3.scaleLinear([0,0.008],[ih,0]);
+  el.innerHTML='';const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${Hh}`).attr('role','img').attr('aria-label','全國感染率趨勢');
+  const g=svg.append('g').attr('transform',`translate(${m.l},${m.t})`);
+  const yt=y.ticks(4);g.selectAll('line.g').data(yt).join('line').attr('x1',0).attr('x2',iw).attr('y1',y).attr('y2',y).attr('stroke','var(--line)');
+  g.selectAll('text.y').data(yt).join('text').attr('x',-8).attr('y',d=>y(d)+4).attr('text-anchor','end').attr('font-size',12).attr('fill','var(--mute)').text(d=>(d*100).toFixed(1)+'%');
+  const xt=W<520?[2014,2018,2022,2025]:d3.range(2014,2026);
+  g.selectAll('text.x').data(xt).join('text').attr('x',x).attr('y',ih+20).attr('text-anchor','middle').attr('font-size',12).attr('fill','var(--mute)').text(d=>W<520?d:String(d).slice(2).padStart(3,"'"));
+  for(const [k,c,f] of S){const on=k===st.ind;
+    g.append('path').attr('d',d3.line(r=>x(r[0]),r=>y(f(r)))(nat)).attr('fill','none').attr('stroke',c).attr('stroke-width',on?3:1.6).attr('opacity',on?1:.6);
+    g.selectAll(null).data(nat).join('circle').attr('cx',r=>x(r[0])).attr('cy',r=>y(f(r))).attr('r',on?4:2.5).attr('fill',c)
+     .on('mousemove',(e,r)=>showTip(e,`<b>${r[0]} 年・${k==='deep'?'深部感染':'表層傷口感染'}</b><br>${k==='deep'?r[3]:r[6]} / ${(k==='deep'?r[2]:r[5]).toLocaleString()} 例（${pct(f(r))}）<br>${k==='deep'?r[1]:r[4]} 家醫院`)).on('mouseleave',hideTip)}
+}
+
+function renderTable(R){
+  let hs=R.hs.filter(h=>!st.county||h.cc===st.county);
+  const sorters={cls:(a,b)=>CLS[a.cls].o-CLS[b.cls].o||b.rate-a.rate,rate:(a,b)=>b.rate-a.rate||b.n-a.n,n:(a,b)=>b.n-a.n};
+  hs.sort(sorters[st.sort]);
+  document.getElementById('tabletitle').textContent=st.county?`${CN[st.county]}的醫院（${hs.length} 家）`:`全部醫院（${hs.length} 家）`;
+  document.getElementById('reset').hidden=!st.county;
+  document.getElementById('tbody').innerHTML=hs.map(h=>`<tr><td>${esc(h.name)}<br><span class="note">${esc(CN[h.cc])}・${LV[h.lv]}</span></td><td class="n">${h.x} / ${h.n.toLocaleString()}</td><td class="n">${pct(h.rate)}</td><td>${CLS[h.cls].s?`<span class="flag" style="background:${CLS[h.cls].c}">${CLS[h.cls].s}</span> `:''}${CLS[h.cls].t}</td></tr>`).join('');
+  document.getElementById('tablenote').textContent='H = 偏高、L = 偏低（+ 代表超出 99.9% 界限）。判定以所選期間的全國率為基準，未做風險校正。';
+}
+
+function renderKpis(R){
+  const ind=st.ind==='deep'?'深部感染':'表層傷口感染';
+  const above=R.hs.filter(h=>h.rate>R.p).length,flag=R.hs.filter(h=>h.cls.startsWith('above')).length,exp=(R.hs.length*0.025).toFixed(1);
+  const k=[[pct(R.p),`全國${ind}率（${R.X} / ${R.N.toLocaleString()} 例）`],[R.hs.length,'有申報的醫院'],[above,'百分比高於全國的醫院'],[flag,`統計上確實偏高（偶然預期約 ${exp} 家）`]];
+  document.getElementById('kpis').innerHTML=k.map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${esc(s)}</span></div>`).join('');
+  document.getElementById('headline').textContent=`${above} 家醫院的${ind}率高於全國，但只有 ${flag} 家超出管制界限`;
+  const Cs=[...R.C.values()],top=[...Cs].sort((a,b)=>b.rate-a.rate)[0],fl=Cs.filter(c=>c.cls!=='within');
+  document.getElementById('mapnote').textContent=`只看百分比，${top.name}最高（${pct(top.rate)}，${top.x} / ${top.n.toLocaleString()} 例）`+(top.cls==='within'?'，但考慮案件量後仍在隨機波動範圍內。':'，考慮案件量後也確實偏高。')+(fl.length?` 考慮案件量後，超出界限的縣市有：${fl.map(c=>c.name+'（'+CLS[c.cls].t+'）').join('、')}。`:' 考慮案件量後，沒有任何縣市超出界限。');
+}
+
+let R;
+function render(){R=compute();renderKpis(R);drawMap(document.getElementById('map-raw'),R,'raw');drawMap(document.getElementById('map-adj'),R,'adj');drawFunnel(R);drawTrend();renderTable(R)}
+function selectCounty(cc){st.county=st.county===cc?null:cc;render()}
+
+const ps=document.getElementById('period');ps.innerHTML=['2023-2025','2025','2024','2023','2022','2021','2020','2019'].map(v=>`<option value="${v}">${v==='2023-2025'?'2023–2025 合併（建議）':v+' 年'}</option>`).join('');
+ps.addEventListener('change',()=>{st.period=ps.value;render()});
+for(const k of ['deep','sup'])document.getElementById('b-'+k).addEventListener('click',()=>{st.ind=k;document.getElementById('b-deep').setAttribute('aria-pressed',k==='deep');document.getElementById('b-sup').setAttribute('aria-pressed',k==='sup');render()});
+document.getElementById('reset').addEventListener('click',()=>{st.county=null;render()});
+document.getElementById('sort').addEventListener('change',e=>{st.sort=e.target.value;renderTable(R)});
+
+Promise.all([fetch('data.json').then(r=>r.json()),fetch('https://cdn.jsdelivr.net/npm/taiwan-atlas@2021.9.20/counties-mercator-10t.json').then(r=>r.json())]).then(([d,t])=>{
+  DATA=d;TOPO=t;document.getElementById('src').textContent='資料來源：'+d.source+'。';
+  render();let tm,lw=innerWidth;const ro=new ResizeObserver(()=>{if(innerWidth===lw)return;lw=innerWidth;clearTimeout(tm);tm=setTimeout(render,120)});ro.observe(document.body);
+}).catch(err=>{document.getElementById('kpis').innerHTML='<div class="kpi"><span>資料載入失敗：請用網頁伺服器（例如 GitHub Pages）開啟，而不是直接雙擊檔案。</span></div>';console.error(err)});
+}
+</script>
+</body>
+</html>
