@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六都民調與開票結果</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, neutral election-night data desk; no cheering for any side
+   IDEA: a poll tracker that ends at the ballot box — each poll is a guess, the count is the answer
+   PICTURE: Taiwan with the six cities lit, a district map, and poll dots running into the result line
+   COLOUR and TYPE: ink-black band, paper white; party colours only for party data; neutral hues for cities; Noto Sans TC
+   LAYOUT: finding + why, sticky city switcher, maps pair, timeline, accuracy dot plot, poll table, methods */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f141a);--paper:light-dark(#f4f5f7,#161d25);--ink:light-dark(#151a21,#e7ecf1);--mute:light-dark(#5d6874,#9aa7b4);
+--line:light-dark(#dde1e6,#2a3541);--band:#1b2230;--kmt:#1f5fbf;--kmt2:#9fbfec;--dpp:#1e8a4c;--dpp2:#a4d8b6;--off:light-dark(#eceef1,#1e2731);--hl:#f2b705}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+header.band{background:var(--band);color:#fff}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.12;margin:0 0 14px;font-weight:900;text-wrap:balance;max-width:24em}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.2;margin:0 0 8px;text-wrap:balance}
+h3{font-size:17px;margin:0 0 6px}
+.lede{font-size:17px;max-width:48em;opacity:.92;margin:0}
+.why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
+.why>div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:16px 18px}
+.why ul{margin:0;padding-left:1.2em}.why li{margin:0 0 6px;font-size:15.5px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:22px;background:rgba(255,255,255,.2);border-radius:10px;overflow:hidden}
+.kpi{background:var(--band);padding:14px 16px}.kpi b{display:block;font-size:clamp(24px,3vw,34px);line-height:1.1;font-variant-numeric:tabular-nums}.kpi span{font-size:14px;opacity:.85}
+.bar{position:sticky;top:0;z-index:20;background:var(--band);color:#fff;border-top:1px solid rgba(255,255,255,.16);box-shadow:0 6px 16px rgba(0,0,0,.2);padding:10px max(5vw,16px)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.lbl{font-size:13px;opacity:.85}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid rgba(255,255,255,.45);border-radius:22px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:10px 16px;min-height:44px;box-sizing:border-box;display:flex;align-items:center;font-size:15px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--band);font-weight:700}
+.seg button:focus-visible{outline:3px solid var(--hl);outline-offset:-3px}
+.hint{display:inline-flex;align-items:center;gap:8px;background:#fff4d6;color:#5a4300;border:1px solid #f0d58a;border-radius:999px;padding:6px 14px;font-size:14.5px;font-weight:500;margin:0 0 14px}
+.hint b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#e0a800;color:#fff;font-size:13px;flex:none}
+.sub{color:var(--mute);font-size:15px;margin:0 0 16px;max-width:54em}
+.maps{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:24px}
+.card{background:var(--paper);border-radius:12px;padding:16px}
+.fig{position:relative;min-height:420px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.area{stroke:var(--bg);stroke-width:.7;cursor:pointer}.area:hover{stroke:var(--ink);stroke-width:1.6}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.cand{border-radius:10px;padding:10px 12px;background:var(--bg);border-left:6px solid}
+.cand b{font-size:22px;font-variant-numeric:tabular-nums}.cand small{display:block;color:var(--mute)}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.45;padding:8px 10px;border-radius:8px;max-width:280px;opacity:0;transition:opacity .12s;z-index:30}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-size:13px}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tablebox{max-height:460px;overflow:auto}
+.methods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.methods p{margin:0 0 10px}
+footer{color:var(--mute);font-size:14px}a{color:inherit}
+@media(max-width:860px){.maps,.methods,.why{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{position:static}}
+@media(max-width:600px){.fig{min-height:340px}table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1 id="headline">六都市長選舉：封關前的民調，和開票結果差了多少？</h1>
+  <p class="lede">2026 年 11 月 28 日九合一選舉投開票。選前各家媒體與民調單位公布了許多市長民調，數字常常互相矛盾。這個頁面把六都的公開民調依時間排好，接上最後的開票結果，看看哪些民調接近、哪些差得遠，以及差距是不是總朝同一個方向。</p>
+  <div class="why">
+    <div><h3>為什麼這個議題重要</h3><ul>
+      <li>民調是選民、媒體與政黨判斷選情的主要依據，但同一場選舉不同單位的結果可以差到 15 個百分點以上。</li>
+      <li>依《公職人員選舉罷免法》，投票前 10 天（今年從 11 月 18 日起）禁止發布民調，封關前最後一批民調因此特別受到關注。</li>
+      <li>看懂抽樣誤差、未表態比例與調查時間，是重要的資訊素養；這和公共衛生裡判讀調查數據的能力是同一件事。</li>
+    </ul></div>
+    <div><h3>為什麼選這個題目</h3><ul>
+      <li>這次選舉剛結束，民調和結果都是公開資料，可以直接「對答案」。</li>
+      <li>延續我另一個專案（健保品質指標漏斗圖）的問題意識：數字之間的差異，有多少是真的、有多少是誤差？</li>
+      <li>選舉結果可以細到行政區，適合用地圖呈現。</li>
+    </ul></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</div></header>
+
+<div class="bar" role="region" aria-label="選擇城市"><div class="wrap">
+  <span class="lbl">選擇城市</span>
+  <div class="seg" role="group" aria-label="城市" id="cityseg"></div>
+</div></div>
+
+<section class="band"><div class="wrap">
+  <h2 id="ctitle">開票結果</h2>
+  <p class="hint"><b>↓</b>點左邊地圖上的任一都，或上方按鈕切換城市；右邊會顯示該市各行政區的結果</p>
+  <div class="maps">
+    <div class="card"><h3>六都由誰勝出</h3><div class="fig" id="map-tw"></div><div class="legend"><span><i style="background:var(--kmt)"></i>國民黨候選人勝出</span><span><i style="background:var(--dpp)"></i>民進黨候選人勝出</span><span>顏色越深，勝出差距越大</span></div></div>
+    <div class="card"><div class="res" id="res"></div><h3 id="dtitle">各行政區得票第一</h3><div class="fig" id="map-d"></div><div class="legend" id="dleg"></div></div>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--paper)"><div class="wrap">
+  <h2>民調時間線：每個點是一份民調，最右邊是開票結果</h2>
+  <p class="sub">實心點是各民調裡兩位主要候選人的支持度（含未表態，所以兩者相加不到 100%）；最右側菱形是實際得票率。灰色區塊是法定的民調封關期。</p>
+  <p class="hint"><b>i</b>滑鼠移到點上（手機請點）可看調查單位、日期與差距；下方表格可點連結看原始報導</p>
+  <div class="card" style="background:var(--bg)"><div class="fig" id="timeline" style="min-height:400px"></div>
+  <div class="legend" id="tleg"></div></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2 id="acctitle">誰比較準？封關前一個月的民調誤差</h2>
+  <p class="sub">只看 10 月 18 日至 11 月 17 日（封關前一個月）的民調。先只看兩位主要候選人、把未表態按比例分配，算出民調的「藍綠差距」，再減去開票的實際差距。點越靠中線越準；在左邊代表低估了國民黨候選人，在右邊代表低估了民進黨候選人。</p>
+  <div class="card"><div class="fig" id="acc" style="min-height:460px"></div><div class="legend" id="aleg"></div></div>
+  <p class="sub" id="accnote" style="margin-top:12px"></p>
+</div></section>
+
+<section class="band" style="background:var(--paper)"><div class="wrap">
+  <h2 id="ttitle">民調明細</h2>
+  <div class="tablebox card" style="background:var(--bg)"><table><thead><tr><th>調查期間</th><th>單位</th><th class="n" id="th-k">國民黨</th><th class="n" id="th-d">民進黨</th><th class="n">差距誤差</th><th>來源</th></tr></thead><tbody id="tbody"></tbody></table></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>方法與限制</h2>
+  <div class="methods">
+    <div><h3>資料</h3><p>民調取自維基百科各市長選舉條目整理的公開民調，每筆都附原始報導連結，並抽查新聞報導核對。開票結果為中選會開票資料（經多個來源交叉核對）；正式結果以中選會 12 月 4 日公告為準。</p></div>
+    <div><h3>計算</h3><p>差距誤差 =（民調藍 − 民調綠）÷（民調藍 + 民調綠）−（實際藍 − 實際綠）÷（實際藍 + 實際綠），以百分點表示。這等於假設未表態者最後按比例投給兩位主要候選人。</p></div>
+    <div><h3>限制</h3><p>民調是調查當下的支持度，不是預測；選前最後十天的變化無法反映。各單位的訪問方式（市話、手機、網路）、樣本數與加權方式不同，也有部分民調由政黨或候選人相關單位委託。單一場選舉的誤差不足以判斷一家單位「好壞」。</p></div>
+  </div>
+  <footer><p id="src"></p><p>製作：公衛四 姚宥均｜健康資訊管理期中專案（2026）。資料整理與網頁以生成式 AI 協作完成並經人工檢核。地圖底圖：taiwan-atlas（內政部國土測繪中心圖資）。本頁不支持任何候選人或政黨。</p></footer>
+</div></section>
+<div class="tip" id="tip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const CITIES=['臺北市','新北市','桃園市','臺中市','臺南市','高雄市'];
+const CCOL={'臺北市':'#7b5ea7','新北市':'#e07b39','桃園市':'#c94f7c','臺中市':'#a07a1c','臺南市':'#4b8fa8','高雄市':'#6b6b6b'};
+const WIN0='2026-10-18',BLK='2026-11-18',ELEC='2026-11-28';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st={city:'臺北市'};let D,TOPO;
+const tip=document.getElementById('tip');
+const showTip=(e,h)=>{tip.innerHTML=h;tip.style.opacity=1;let x=e.pageX+14;const w=tip.offsetWidth;if(x+w>scrollX+innerWidth-8)x=e.pageX-w-14;tip.style.left=x+'px';tip.style.top=(e.pageY+14)+'px'};
+const hideTip=()=>tip.style.opacity=0;
+const actMargin=c=>{const r=D.results[c];return (r.kmt[1]-r.dpp[1])/(r.kmt[1]+r.dpp[1])*100};
+const pollErr=p=>(p.kmt-p.dpp)/(p.kmt+p.dpp)*100-actMargin(p.city);
+const fmt=n=>n==null?'—':n.toLocaleString();
+const sign=v=>(v>0?'+':'')+v.toFixed(1);
+const errTxt=v=>Math.abs(v)<.05?'幾乎沒有誤差':(v>0?`高估國民黨候選人 ${Math.abs(v).toFixed(1)} 點`:`高估民進黨候選人 ${Math.abs(v).toFixed(1)} 點`);
+const winCol=(w,share)=>{const t=Math.min(1,Math.max(0,(share-48)/20));return d3.interpolateRgb(w==='kmt'?'#d6e3f6':'#d4eedd',w==='kmt'?'#0d3f8f':'#0e5c2f')(.15+.85*t)};
+const county=f=>f.properties.COUNTYNAME.replace('台','臺');
+
+function drawTW(){const el=document.getElementById('map-tw'),W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  const geo=topojson.feature(TOPO,TOPO.objects.counties),p=d3.geoIdentity().fitExtent([[6,6],[W-6,H-6]],geo),path=d3.geoPath(p);
+  el.innerHTML='';const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('role','img').attr('aria-label','六都勝出政黨地圖');
+  svg.selectAll('path').data(geo.features).join('path').attr('d',path).attr('class',f=>CITIES.includes(county(f))?'area':'')
+   .attr('fill',f=>{const c=county(f);if(!CITIES.includes(c))return'var(--off)';const r=D.results[c],w=r.kmt[1]>r.dpp[1]?'kmt':'dpp';return winCol(w,Math.max(r.kmt[2],r.dpp[2]))})
+   .attr('stroke',f=>county(f)===st.city?'var(--hl)':'var(--bg)').attr('stroke-width',f=>county(f)===st.city?3:.7)
+   .on('mousemove',(e,f)=>{const c=county(f);if(!CITIES.includes(c))return;const r=D.results[c];showTip(e,`<b>${c}</b><br>${esc(r.kmt[0])} ${r.kmt[2]}%｜${esc(r.dpp[0])} ${r.dpp[2]}%`)})
+   .on('mouseleave',hideTip).on('click',(e,f)=>{const c=county(f);if(CITIES.includes(c))setCity(c)});
+  const fs=geo.features.filter(f=>CITIES.includes(county(f)));
+  svg.selectAll('text').data(fs).join('text').attr('x',f=>path.centroid(f)[0]+ (county(f)==='新北市'?22:0)).attr('y',f=>path.centroid(f)[1]+(county(f)==='臺北市'?-4:4)).attr('font-size',12).attr('font-weight',700).attr('text-anchor','middle').attr('pointer-events','none').attr('fill','#fff').attr('stroke','rgba(0,0,0,.55)').attr('stroke-width',2.4).attr('paint-order','stroke').text(f=>county(f).slice(0,2));
+}
+function drawDistrict(){const el=document.getElementById('map-d'),W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  const all=topojson.feature(TOPO,TOPO.objects.towns).features.filter(f=>county(f)===st.city);
+  const geo={type:'FeatureCollection',features:all},p=d3.geoIdentity().fitExtent([[8,8],[W-8,H-8]],geo),path=d3.geoPath(p);
+  const dm=new Map(D.districts[st.city].map(d=>[d.name,d]));const r=D.results[st.city];
+  el.innerHTML='';const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('role','img').attr('aria-label',st.city+'各行政區結果地圖');
+  svg.selectAll('path').data(all).join('path').attr('class','area').attr('d',path).attr('fill',f=>{const d=dm.get(f.properties.TOWNNAME);return d?winCol(d.winner,d.wshare):'var(--off)'})
+   .on('mousemove',(e,f)=>{const d=dm.get(f.properties.TOWNNAME);if(!d)return;showTip(e,`<b>${esc(d.name)}</b><br>`+(d.kmt!=null?`${esc(r.kmt[0])} ${d.kmt}%｜${esc(r.dpp[0])} ${d.dpp}%`:`得票第一：${esc(d.winner==='kmt'?r.kmt[0]:r.dpp[0])}（${d.wshare}%）`))}).on('mouseleave',hideTip);
+  const n=D.districts[st.city],k=n.filter(d=>d.winner==='kmt').length;
+  document.getElementById('dtitle').textContent=`各行政區得票第一：${r.kmt[0]} ${k} 區、${r.dpp[0]} ${n.length-k} 區`;
+  document.getElementById('dleg').innerHTML=`<span><i style="background:var(--kmt)"></i>${esc(r.kmt[0])}（國民黨）</span><span><i style="background:var(--dpp)"></i>${esc(r.dpp[0])}（民進黨）</span><span>顏色越深，得票率越高</span>`;
+}
+function renderRes(){const r=D.results[st.city],kw=r.kmt[1]>r.dpp[1];
+  document.getElementById('ctitle').textContent=`${st.city}市長開票結果`;
+  const c=(x,col,party,w)=>`<div class="cand" style="border-color:${col}"><small>${w?'當選・':''}${party}</small>${esc(x[0])}<br><b>${x[2]}%</b> <small style="display:inline">${fmt(x[1])} 票</small></div>`;
+  document.getElementById('res').innerHTML=c(r.kmt,'var(--kmt)','國民黨',kw)+c(r.dpp,'var(--dpp)','民進黨',!kw);
+}
+function drawTimeline(){const el=document.getElementById('timeline'),W=el.clientWidth,H=el.clientHeight;if(!W)return;
+  const ps=D.polls.filter(p=>p.city===st.city),r=D.results[st.city],sm=W<520,m={t:16,r:sm?56:120,b:34,l:40},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const x0=d3.min(ps,p=>new Date(p.start))||new Date('2026-05-01');
+  const x=d3.scaleTime([d3.timeDay.offset(x0,-7),new Date(ELEC)],[0,iw]),y=d3.scaleLinear([0,70],[ih,0]);
+  el.innerHTML='';const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('role','img').attr('aria-label',st.city+'民調時間線');
+  const g=svg.append('g').attr('transform',`translate(${m.l},${m.t})`);
+  g.append('rect').attr('x',x(new Date(BLK))).attr('y',0).attr('width',x(new Date(ELEC))-x(new Date(BLK))).attr('height',ih).attr('fill','var(--off)');
+  g.append('text').attr('x',x(new Date(BLK))+3).attr('y',12).attr('font-size',11).attr('fill','var(--mute)').text('封關');
+  for(const v of y.ticks(7)){g.append('line').attr('x1',0).attr('x2',iw).attr('y1',y(v)).attr('y2',y(v)).attr('stroke','var(--line)');g.append('text').attr('x',-6).attr('y',y(v)+4).attr('text-anchor','end').attr('font-size',12).attr('fill','var(--mute)').text(v+'%')}
+  for(const t of x.ticks(sm?4:8))g.append('text').attr('x',x(t)).attr('y',ih+20).attr('text-anchor','middle').attr('font-size',12).attr('fill','var(--mute)').text((t.getMonth()+1)+'月');
+  const mid=p=>new Date((new Date(p.start).getTime()+new Date(p.end).getTime())/2);
+  const pts=g.append('g');
+  for(const p of ps){const xx=x(mid(p));
+    pts.append('line').attr('x1',xx).attr('x2',xx).attr('y1',y(p.kmt)).attr('y2',y(p.dpp)).attr('stroke','var(--line)').attr('stroke-width',2);
+    for(const [k,col] of [['kmt','var(--kmt)'],['dpp','var(--dpp)']])
+      pts.append('circle').attr('cx',xx).attr('cy',y(p[k])).attr('r',5.5).attr('fill',col).attr('opacity',p.flag?0.45:0.9).attr('stroke','var(--bg)').style('cursor','pointer')
+       .on('mousemove click',e=>showTip(e,`<b>${esc(p.outlet)}</b>｜${p.start.slice(5).replace('-','/')}–${p.end.slice(5).replace('-','/')}<br>${esc(r.kmt[0])} ${p.kmt}%｜${esc(r.dpp[0])} ${p.dpp}%<br>差距誤差：${sign(pollErr(p))}（${errTxt(pollErr(p))}）${p.flag?'<br>註：'+esc(p.flag):''}`)).on('mouseleave',hideTip);}
+  const xe=x(new Date(ELEC));
+  for(const [k,col] of [['kmt','var(--kmt)'],['dpp','var(--dpp)']]){
+    g.append('path').attr('d',d3.symbol(d3.symbolDiamond,180)()).attr('transform',`translate(${xe},${y(r[k][2])})`).attr('fill',col).attr('stroke','var(--ink)');
+    g.append('text').attr('x',xe+10).attr('y',y(r[k][2])+4).attr('font-size',12).attr('font-weight',700).attr('fill',col).text(sm?r[k][2]+'%':`${r[k][0]} ${r[k][2]}%`);}
+  document.getElementById('tleg').innerHTML=`<span><i style="background:var(--kmt)"></i>${esc(r.kmt[0])}（國民黨）</span><span><i style="background:var(--dpp)"></i>${esc(r.dpp[0])}（民進黨）</span><span>◆ 開票結果</span><span>淡色點：封關期間調查、選後才公布</span><span>共 ${ps.length} 份民調</span>`;
+}
+function drawAcc(){const el=document.getElementById('acc'),W=el.clientWidth;if(!W)return;
+  const ps=D.polls.filter(p=>p.end>=WIN0&&p.end<BLK).map(p=>({...p,err:pollErr(p)}));
+  const byO=d3.groups(ps,p=>p.outlet).map(([o,a])=>({o,a,mean:d3.mean(a,p=>p.err)})).sort((a,b)=>a.mean-b.mean);
+  const sm=W<520,rowH=30,m={t:30,r:16,b:40,l:sm?96:150},H=m.t+m.b+byO.length*rowH,iw=W-m.l-m.r;el.style.minHeight=H+'px';
+  const lim=Math.max(16,Math.ceil(d3.max(ps,p=>Math.abs(p.err))/4)*4),x=d3.scaleLinear([-lim,lim],[0,iw]);
+  el.innerHTML='';const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('role','img').attr('aria-label','民調誤差點圖');
+  const g=svg.append('g').attr('transform',`translate(${m.l},${m.t})`);
+  for(const v of x.ticks(sm?5:9)){g.append('line').attr('x1',x(v)).attr('x2',x(v)).attr('y1',0).attr('y2',byO.length*rowH).attr('stroke',v===0?'var(--ink)':'var(--line)').attr('stroke-width',v===0?1.5:1);g.append('text').attr('x',x(v)).attr('y',byO.length*rowH+16).attr('text-anchor','middle').attr('font-size',12).attr('fill','var(--mute)').text(v>0?'+'+v:v)}
+  g.append('text').attr('x',0).attr('y',-12).attr('font-size',12).attr('fill','var(--kmt)').text('← 低估國民黨候選人');
+  g.append('text').attr('x',iw).attr('y',-12).attr('text-anchor','end').attr('font-size',12).attr('fill','var(--dpp)').text('低估民進黨候選人 →');
+  byO.forEach((r,i)=>{const yy=i*rowH+rowH/2;
+    g.append('text').attr('x',-10).attr('y',yy+4).attr('text-anchor','end').attr('font-size',13).attr('fill','var(--ink)').text(sm&&r.o.length>6?r.o.slice(0,6)+'…':r.o);
+    if(i%2===0)g.insert('rect',':first-child').attr('x',-m.l).attr('y',i*rowH).attr('width',W).attr('height',rowH).attr('fill','var(--paper)').attr('opacity',.5);
+    for(const p of r.a){const on=p.city===st.city;
+      g.append('circle').attr('cx',x(p.err)).attr('cy',yy).attr('r',on?8:6).attr('fill',CCOL[p.city]).attr('opacity',on?1:.45).attr('stroke',on?'var(--ink)':'var(--bg)').attr('stroke-width',on?2:1).style('cursor','pointer')
+       .on('mousemove click',e=>showTip(e,`<b>${esc(p.outlet)}</b>｜${p.city}<br>${p.end.slice(5).replace('-','/')} 結束調查<br>差距誤差 ${sign(p.err)} 點（${errTxt(p.err)}）`)).on('mouseleave',hideTip);}});
+  document.getElementById('aleg').innerHTML=CITIES.map(c=>`<span><i style="background:${CCOL[c]};border-radius:50%"></i>${c}</span>`).join('')+'<span>目前選取的城市會放大、加框</span>';
+  const mae=d3.mean(ps,p=>Math.abs(p.err)),wrong=ps.filter(p=>Math.sign(p.kmt-p.dpp)!==Math.sign(actMargin(p.city))).length;
+  document.getElementById('accnote').textContent=`封關前一個月共 ${ps.length} 份民調，平均絕對誤差 ${mae.toFixed(1)} 個百分點；其中 ${wrong} 份民調領先的人，最後並沒有當選。`;
+}
+function renderTable(){const r=D.results[st.city],ps=D.polls.filter(p=>p.city===st.city).sort((a,b)=>b.end.localeCompare(a.end));
+  document.getElementById('ttitle').textContent=`${st.city}民調明細（${ps.length} 份）`;
+  document.getElementById('th-k').textContent=r.kmt[0];document.getElementById('th-d').textContent=r.dpp[0];
+  document.getElementById('tbody').innerHTML=ps.map(p=>`<tr><td>${p.start.slice(5).replace('-','/')}–${p.end.slice(5).replace('-','/')}</td><td>${esc(p.outlet)}${p.flag?`<br><small style="color:var(--mute)">${esc(p.flag)}</small>`:''}</td><td class="n">${p.kmt}%</td><td class="n">${p.dpp}%</td><td class="n">${sign(pollErr(p))}</td><td><a href="${esc(p.url)}" target="_blank" rel="noopener">原始報導</a></td></tr>`).join('')+`<tr><td>11/28</td><td><b>開票結果</b></td><td class="n"><b>${r.kmt[2]}%</b></td><td class="n"><b>${r.dpp[2]}%</b></td><td class="n">—</td><td></td></tr>`;
+}
+function renderKpis(){const ps=D.polls.filter(p=>p.end>=WIN0&&p.end<BLK);const wrong=ps.filter(p=>Math.sign(p.kmt-p.dpp)!==Math.sign(actMargin(p.city))).length;
+  const outlets=new Set(D.polls.map(p=>p.outlet)).size;
+  document.getElementById('kpis').innerHTML=[[D.polls.length,'份公開民調（六都）'],[outlets,'個民調單位'],[ps.length,'份在封關前一個月'],[wrong,'份「領先者」最後落選']].map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+}
+function renderSeg(){document.getElementById('cityseg').innerHTML=CITIES.map(c=>`<button aria-pressed="${c===st.city}" data-c="${c}">${c.slice(0,2)}</button>`).join('');
+  for(const b of document.querySelectorAll('#cityseg button'))b.addEventListener('click',()=>setCity(b.dataset.c))}
+function setCity(c){st.city=c;render()}
+function render(){renderSeg();renderRes();drawTW();drawDistrict();drawTimeline();drawAcc();renderTable()}
+Promise.all([fetch('data.json').then(r=>r.json()),fetch('https://cdn.jsdelivr.net/npm/taiwan-atlas@2021.9.20/towns-mercator-10t.json').then(r=>r.json())]).then(([d,t])=>{D=d;TOPO=t;
+  document.getElementById('src').textContent='資料來源：'+d.source;renderKpis();render();
+  let tm,lw=innerWidth;new ResizeObserver(()=>{if(innerWidth===lw)return;lw=innerWidth;clearTimeout(tm);tm=setTimeout(render,120)}).observe(document.body);
+}).catch(err=>{document.getElementById('kpis').innerHTML='<div class="kpi"><span>資料載入失敗，請透過網站伺服器（例如 GitHub Pages）開啟。</span></div>';console.error(err)});
+}
+</script>
+</body>
+</html>
