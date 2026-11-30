@@ -13,7 +13,7 @@
    COLOUR and TYPE: ink-black band, paper white; party colours only for party data; neutral hues for cities; Noto Sans TC
    LAYOUT: finding + why, sticky city switcher, maps pair, timeline, accuracy dot plot, poll table, methods */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f141a);--paper:light-dark(#f4f5f7,#161d25);--ink:light-dark(#151a21,#e7ecf1);--mute:light-dark(#5d6874,#9aa7b4);
---line:light-dark(#dde1e6,#2a3541);--band:#1b2230;--kmt:#1f5fbf;--kmt2:#9fbfec;--dpp:#1e8a4c;--dpp2:#a4d8b6;--off:light-dark(#eceef1,#1e2731);--hl:#f2b705}
+--line:light-dark(#dde1e6,#2a3541);--band:#1b2230;--kmt:#1f5fbf;--kmt2:#9fbfec;--dpp:#1e8a4c;--dpp2:#a4d8b6;--off:light-dark(#eceef1,#1e2731);--ind:#7d6b91;--hl:#f2b705}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
@@ -54,7 +54,7 @@ th{color:var(--mute);font-size:13px}td.n{text-align:right;font-variant-numeric:t
 .methods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}.methods p{margin:0 0 10px}
 footer{color:var(--mute);font-size:14px}a{color:inherit}
 @media(max-width:860px){.maps,.methods,.why{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{position:static}}
-@media(max-width:600px){.fig{min-height:340px}table{font-size:13px}}
+@media(max-width:600px){.fig{min-height:340px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0;text-align:left}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -84,25 +84,31 @@ footer{color:var(--mute);font-size:14px}a{color:inherit}
 
 <section class="band"><div class="wrap">
   <h2 id="ctitle">開票結果</h2>
-  <p class="hint"><b>↓</b>點左邊地圖上的任一都，或上方按鈕切換城市；右邊會顯示該市各行政區的結果</p>
+  <p class="hint"><b>↓</b>左邊是全台 22 縣市的結果（滑鼠移上去可看得票）；點六都或上方按鈕切換城市，右邊會顯示該市各行政區</p>
   <div class="maps">
-    <div class="card"><h3>六都由誰勝出</h3><div class="fig" id="map-tw"></div><div class="legend"><span><i style="background:var(--kmt)"></i>國民黨候選人勝出</span><span><i style="background:var(--dpp)"></i>民進黨候選人勝出</span><span>顏色越深，勝出差距越大</span></div></div>
+    <div class="card"><h3>全台 22 縣市長由誰勝出</h3><div class="fig" id="map-tw"></div><div class="legend"><span><i style="background:var(--kmt)"></i>國民黨</span><span><i style="background:var(--dpp)"></i>民進黨</span><span><i style="background:var(--ind)"></i>無黨籍</span><span>顏色越深，得票率越高；六都有加框，可點選</span></div></div>
     <div class="card"><div class="res" id="res"></div><h3 id="dtitle">各行政區得票第一</h3><div class="fig" id="map-d"></div><div class="legend" id="dleg"></div></div>
   </div>
 </div></section>
 
 <section class="band" style="background:var(--paper)"><div class="wrap">
-  <h2>民調時間線：每個點是一份民調，最右邊是開票結果</h2>
-  <p class="sub">實心點是各民調裡兩位主要候選人的支持度（含未表態，所以兩者相加不到 100%）；最右側菱形是實際得票率。灰色區塊是法定的民調封關期。</p>
-  <p class="hint"><b>i</b>滑鼠移到點上（手機請點）可看調查單位、日期與差距；下方表格可點連結看原始報導</p>
-  <div class="card" style="background:var(--bg)"><div class="fig" id="timeline" style="min-height:400px"></div>
-  <div class="legend" id="tleg"></div></div>
+  <h2 id="alltitle">全台 22 縣市長開票結果</h2>
+  <p class="sub">依勝出差距由小到大排列。六都的民調分析在下方；其他縣市只列結果。</p>
+  <div class="tablebox card" style="background:var(--bg);max-height:none"><table class="stack"><thead><tr><th>縣市</th><th>當選人</th><th class="n">得票率</th><th>第二名</th><th class="n">得票率</th><th class="n">差距</th></tr></thead><tbody id="allbody"></tbody></table></div>
 </div></section>
 
 <section class="band"><div class="wrap">
+  <h2>民調時間線：每個點是一份民調，最右邊是開票結果</h2>
+  <p class="sub">實心點是各民調裡兩位主要候選人的支持度（含未表態，所以兩者相加不到 100%）；最右側菱形是實際得票率。灰色區塊是法定的民調封關期。</p>
+  <p class="hint"><b>i</b>滑鼠移到點上（手機請點）可看調查單位、日期與差距；下方表格可點連結看原始報導</p>
+  <div class="card"><div class="fig" id="timeline" style="min-height:400px"></div>
+  <div class="legend" id="tleg"></div></div>
+</div></section>
+
+<section class="band" style="background:var(--paper)"><div class="wrap">
   <h2 id="acctitle">誰比較準？封關前一個月的民調誤差</h2>
   <p class="sub">只看 10 月 18 日至 11 月 17 日（封關前一個月）的民調。先只看兩位主要候選人、把未表態按比例分配，算出民調的「藍綠差距」，再減去開票的實際差距。點越靠中線越準；在左邊代表低估了國民黨候選人，在右邊代表低估了民進黨候選人。</p>
-  <div class="card"><div class="fig" id="acc" style="min-height:460px"></div><div class="legend" id="aleg"></div></div>
+  <div class="card" style="background:var(--bg)"><div class="fig" id="acc" style="min-height:460px"></div><div class="legend" id="aleg"></div></div>
   <p class="sub" id="accnote" style="margin-top:12px"></p>
 </div></section>
 
@@ -139,16 +145,18 @@ const pollErr=p=>(p.kmt-p.dpp)/(p.kmt+p.dpp)*100-actMargin(p.city);
 const fmt=n=>n==null?'—':n.toLocaleString();
 const sign=v=>(v>0?'+':'')+v.toFixed(1);
 const errTxt=v=>Math.abs(v)<.05?'幾乎沒有誤差':(v>0?`高估國民黨候選人 ${Math.abs(v).toFixed(1)} 點`:`高估民進黨候選人 ${Math.abs(v).toFixed(1)} 點`);
-const winCol=(w,share)=>{const t=Math.min(1,Math.max(0,(share-48)/20));return d3.interpolateRgb(w==='kmt'?'#d6e3f6':'#d4eedd',w==='kmt'?'#0d3f8f':'#0e5c2f')(.15+.85*t)};
+const RAMP={kmt:['#d6e3f6','#0d3f8f'],dpp:['#d4eedd','#0e5c2f'],ind:['#e6e0ee','#4f3f66'],tpp:['#d5eeee','#1b6b6b']};
+const PN={kmt:'國民黨',dpp:'民進黨',ind:'無黨籍',tpp:'民眾黨'};
+const winCol=(w,share)=>{const t=Math.min(1,Math.max(0,(share-36)/30));const r=RAMP[w]||RAMP.ind;return d3.interpolateRgb(r[0],r[1])(.2+.8*t)};
 const county=f=>f.properties.COUNTYNAME.replace('台','臺');
 
 function drawTW(){const el=document.getElementById('map-tw'),W=el.clientWidth,H=el.clientHeight;if(!W)return;
   const geo=topojson.feature(TOPO,TOPO.objects.counties),p=d3.geoIdentity().fitExtent([[6,6],[W-6,H-6]],geo),path=d3.geoPath(p);
   el.innerHTML='';const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('role','img').attr('aria-label','六都勝出政黨地圖');
-  svg.selectAll('path').data(geo.features).join('path').attr('d',path).attr('class',f=>CITIES.includes(county(f))?'area':'')
-   .attr('fill',f=>{const c=county(f);if(!CITIES.includes(c))return'var(--off)';const r=D.results[c],w=r.kmt[1]>r.dpp[1]?'kmt':'dpp';return winCol(w,Math.max(r.kmt[2],r.dpp[2]))})
-   .attr('stroke',f=>county(f)===st.city?'var(--hl)':'var(--bg)').attr('stroke-width',f=>county(f)===st.city?3:.7)
-   .on('mousemove',(e,f)=>{const c=county(f);if(!CITIES.includes(c))return;const r=D.results[c];showTip(e,`<b>${c}</b><br>${esc(r.kmt[0])} ${r.kmt[2]}%｜${esc(r.dpp[0])} ${r.dpp[2]}%`)})
+  svg.selectAll('path').data(geo.features).join('path').attr('d',path).attr('class','area').style('cursor',f=>CITIES.includes(county(f))?'pointer':'default')
+   .attr('fill',f=>{const k=D.counties[county(f)];if(!k)return'var(--off)';const w=k.cands[0];return winCol(w.party,w.share)})
+   .attr('stroke',f=>county(f)===st.city?'var(--hl)':CITIES.includes(county(f))?'var(--ink)':'var(--bg)').attr('stroke-width',f=>county(f)===st.city?3:CITIES.includes(county(f))?1.2:.7)
+   .on('mousemove',(e,f)=>{const c=county(f),k=D.counties[c];if(!k)return;showTip(e,`<b>${c}</b>${CITIES.includes(c)?'（點選看細節）':''}<br>`+k.cands.slice(0,3).map((x,i)=>`${i===0?'✓ ':''}${esc(x.name)}（${PN[x.party]}）${x.share}%`).join('<br>')+(k.note?`<br><span style="opacity:.75">${esc(k.note)}</span>`:''))})
    .on('mouseleave',hideTip).on('click',(e,f)=>{const c=county(f);if(CITIES.includes(c))setCity(c)});
   const fs=geo.features.filter(f=>CITIES.includes(county(f)));
   svg.selectAll('text').data(fs).join('text').attr('x',f=>path.centroid(f)[0]+ (county(f)==='新北市'?22:0)).attr('y',f=>path.centroid(f)[1]+(county(f)==='臺北市'?-4:4)).attr('font-size',12).attr('font-weight',700).attr('text-anchor','middle').attr('pointer-events','none').attr('fill','#fff').attr('stroke','rgba(0,0,0,.55)').attr('stroke-width',2.4).attr('paint-order','stroke').text(f=>county(f).slice(0,2));
@@ -217,6 +225,12 @@ function renderTable(){const r=D.results[st.city],ps=D.polls.filter(p=>p.city===
   document.getElementById('th-k').textContent=r.kmt[0];document.getElementById('th-d').textContent=r.dpp[0];
   document.getElementById('tbody').innerHTML=ps.map(p=>`<tr><td>${p.start.slice(5).replace('-','/')}–${p.end.slice(5).replace('-','/')}</td><td>${esc(p.outlet)}${p.flag?`<br><small style="color:var(--mute)">${esc(p.flag)}</small>`:''}</td><td class="n">${p.kmt}%</td><td class="n">${p.dpp}%</td><td class="n">${sign(pollErr(p))}</td><td><a href="${esc(p.url)}" target="_blank" rel="noopener">原始報導</a></td></tr>`).join('')+`<tr><td>11/28</td><td><b>開票結果</b></td><td class="n"><b>${r.kmt[2]}%</b></td><td class="n"><b>${r.dpp[2]}%</b></td><td class="n">—</td><td></td></tr>`;
 }
+function renderAll(){const rows=Object.entries(D.counties).map(([c,k])=>({c,k,a:k.cands[0],b:k.cands[1],m:k.cands[0].share-k.cands[1].share})).sort((x,y)=>x.m-y.m);
+  const dot=p=>`<i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${RAMP[p][1]};margin-right:6px"></i>`;
+  document.getElementById('allbody').innerHTML=rows.map(r=>`<tr><td><b>${r.c}</b>${r.k.six?' <small style="color:var(--mute)">六都</small>':''}${r.k.note?`<br><small style="color:var(--mute)">${esc(r.k.note)}</small>`:''}</td><td>${dot(r.a.party)}${esc(r.a.name)}（${PN[r.a.party]}）</td><td class="n">${r.a.share}%</td><td>${dot(r.b.party)}${esc(r.b.name)}（${PN[r.b.party]}）</td><td class="n">${r.b.share}%</td><td class="n">${r.m.toFixed(2)} 點</td></tr>`).join('');
+  const n=p=>rows.filter(r=>r.a.party===p).length;
+  document.getElementById('alltitle').textContent=`全台 22 縣市長開票結果：國民黨 ${n('kmt')}、民進黨 ${n('dpp')}、無黨籍 ${n('ind')}`;
+}
 function renderKpis(){const ps=D.polls.filter(p=>p.end>=WIN0&&p.end<BLK);const wrong=ps.filter(p=>Math.sign(p.kmt-p.dpp)!==Math.sign(actMargin(p.city))).length;
   const outlets=new Set(D.polls.map(p=>p.outlet)).size;
   document.getElementById('kpis').innerHTML=[[D.polls.length,'份公開民調（六都）'],[outlets,'個民調單位'],[ps.length,'份在封關前一個月'],[wrong,'份「領先者」最後落選']].map(([b,s])=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
@@ -226,7 +240,7 @@ function renderSeg(){document.getElementById('cityseg').innerHTML=CITIES.map(c=>
 function setCity(c){st.city=c;render()}
 function render(){renderSeg();renderRes();drawTW();drawDistrict();drawTimeline();drawAcc();renderTable()}
 Promise.all([fetch('data.json').then(r=>r.json()),fetch('https://cdn.jsdelivr.net/npm/taiwan-atlas@2021.9.20/towns-mercator-10t.json').then(r=>r.json())]).then(([d,t])=>{D=d;TOPO=t;
-  document.getElementById('src').textContent='資料來源：'+d.source;renderKpis();render();
+  document.getElementById('src').textContent='資料來源：'+d.source;renderKpis();renderAll();render();
   let tm,lw=innerWidth;new ResizeObserver(()=>{if(innerWidth===lw)return;lw=innerWidth;clearTimeout(tm);tm=setTimeout(render,120)}).observe(document.body);
 }).catch(err=>{document.getElementById('kpis').innerHTML='<div class="kpi"><span>資料載入失敗，請透過網站伺服器（例如 GitHub Pages）開啟。</span></div>';console.error(err)});
 }
